@@ -6,6 +6,8 @@ Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em um
 
 Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, cálculo com datas e JavaScript.
 
+> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados já está preparado para isso (tabela `usuarios` e chaves estrangeiras). Veja o [roteiro](#-próximos-passos).
+
 ---
 
 ## 📋 Sumário
@@ -44,10 +46,11 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 - **Atualização automática** da página inicial a cada 60 segundos.
 - **Alertas no navegador**: um botão "Ativar alertas" pede permissão ao usuário, e as notificações do sistema avisam quando uma dose está em `Hora_de_tomar` ou `Atrasado`. O som é o padrão do sistema operacional.
 - **Edição** de um medicamento, com o formulário já preenchido. A data de início é preservada.
-- **Exclusão** de um medicamento por requisição `POST`, evitando que um simples acesso a um link apague dados.
+- **Exclusão** de um medicamento por requisição `POST`, evitando que um simples acesso a um link apague dados. As doses confirmadas do medicamento são apagadas junto (`ON DELETE CASCADE`).
 - Erro 404 ao tentar editar ou confirmar um medicamento que não existe.
 - Durações exibidas em português, sem microssegundos (por exemplo, `3 dias, 19:15:12`).
 - Validação básica no formulário: campos obrigatórios e valores numéricos mínimos.
+- **Banco preparado para vários usuários**: tabela `usuarios` (com e-mail único e senha guardada apenas como hash) e cada tratamento ligado a um usuário por chave estrangeira.
 
 ## 🛠 Tecnologias
 
@@ -89,7 +92,7 @@ Como a página se recarrega a cada minuto, a notificação **se repete a cada mi
 ```
 controle-de-medicacao/
 ├── app.py              # Aplicação Flask: rotas
-├── database.py         # Acesso ao banco SQLite (tabelas e consultas)
+├── database.py         # Acesso ao banco SQLite (conexão, tabelas e consultas)
 ├── funcoes.py          # Regras de negócio: cálculo de doses, estados e formatação
 ├── static/
 │   ├── styles.css      # Estilos da interface
@@ -163,7 +166,16 @@ Para parar o servidor, use `Ctrl + C` no terminal.
 
 ## 🗄 Banco de dados
 
-SQLite, arquivo `tratamento.db`, com duas tabelas.
+SQLite, arquivo `tratamento.db`, com três tabelas. A função `conectar()`, em `database.py`, ativa as chaves estrangeiras (`PRAGMA foreign_keys = ON`) em toda conexão, e todas as consultas do app a utilizam.
+
+**`usuarios`**: as pessoas que usam o app.
+
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id` | INTEGER (chave primária) | Identificador do usuário |
+| `nome` | TEXT (obrigatório) | Nome do usuário |
+| `email` | TEXT (único, obrigatório) | E-mail, usado para o login |
+| `senha_hash` | TEXT (obrigatório) | Hash da senha (a senha em si nunca é guardada) |
 
 **`tratamento`**: os medicamentos cadastrados.
 
@@ -174,15 +186,18 @@ SQLite, arquivo `tratamento.db`, com duas tabelas.
 | `posologia` | INTEGER | Número de doses por dia |
 | `tempo` | INTEGER | Duração do tratamento, em dias |
 | `inicio` | TEXT | Data e hora de início (`AAAA-MM-DD HH:MM`) |
+| `usuario_id` | INTEGER (obrigatório) | `id` do dono do tratamento, na tabela `usuarios` (chave estrangeira) |
 
 **`doses_tomadas`**: as doses confirmadas pelo botão.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
 | `id` | INTEGER (chave primária) | Identificador do registro |
-| `medicamento_id` | INTEGER | `id` do medicamento na tabela `tratamento` |
+| `tratamento_id` | INTEGER | `id` do tratamento na tabela `tratamento` (chave estrangeira, com `ON DELETE CASCADE`) |
 | `horario_previsto` | TEXT | Horário em que a dose deveria ser tomada (`AAAA-MM-DD HH:MM`) |
 | `confirmado_em` | TEXT | Momento em que o botão foi apertado (`AAAA-MM-DD HH:MM`) |
+
+Relações: um usuário tem vários tratamentos, e um tratamento tem várias doses confirmadas. Ao apagar um tratamento, as doses dele são apagadas junto.
 
 As tabelas são criadas automaticamente quando o `database.py` é importado.
 
@@ -204,13 +219,25 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - **Os alertas dependem da página aberta** no navegador. Com a página fechada, não há notificação.
 - A notificação **se repete a cada minuto** enquanto a dose estiver pendente, porque a página se recarrega nesse intervalo.
 - O som é o padrão do sistema operacional, e não um som do app.
-- Ao excluir um medicamento, as confirmações dele continuam na tabela `doses_tomadas`.
-- Os cálculos buscam o medicamento pelo **nome**. Dois medicamentos com o mesmo nome podem se confundir. A solução planejada é trocar a busca pelo `id`.
+- Os cálculos buscam o medicamento pelo **nome**. Dois medicamentos com o mesmo nome podem se confundir. A solução planejada é trocar a busca pelo `id` e filtrar por usuário.
 - A primeira dose é considerada **um intervalo após o cadastro**, e não um horário escolhido pelo usuário.
 - A exclusão é imediata, sem tela de confirmação.
-- Ainda não há autenticação: o app foi pensado para uso local e individual.
+- **Cadastro e login ainda não existem na interface.** O banco já separa os dados por usuário, mas as telas e a proteção das rotas estão nas próximas etapas. Por enquanto o app foi pensado para uso local e individual.
 
 ## 🗺 Próximos passos
+
+Evolução para multiusuário, em etapas:
+
+- [x] **Etapa 1: Banco de dados.** Tabela `usuarios`, chaves estrangeiras e exclusão em cascata das doses
+- [ ] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
+- [ ] **Etapa 3: Login e logout.** Sessão do Flask, com a chave secreta em variável de ambiente
+- [ ] **Etapa 4: Rotas protegidas e isolamento.** Cada usuário acessa apenas os próprios tratamentos
+- [ ] **Etapa 5: Segurança básica.** Proteção CSRF e configuração por arquivo `.env`
+- [ ] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login e isolamento entre usuários)
+- [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
+- [ ] **Etapa 8: Deploy**
+
+Já concluído:
 
 - [x] Cadastro e listagem de medicamentos
 - [x] Cálculo da próxima dose e do fim do tratamento
@@ -218,14 +245,16 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - [x] Estado das doses e botão "Marcar como tomada"
 - [x] Atualização automática da página
 - [x] Alertas com notificação do navegador
-- [ ] Apagar as confirmações ao excluir um medicamento
+- [x] Apagar as confirmações ao excluir um medicamento
+
+Melhorias futuras:
+
 - [ ] Verificar também as doses anteriores não confirmadas
 - [ ] Controlar a repetição do alerta (uma vez por dose ou em intervalos maiores)
 - [ ] Histórico de doses tomadas
 - [ ] Confirmação antes de excluir
 - [ ] Escolher o horário da primeira dose no formulário
-- [ ] Buscar medicamentos por `id` em vez de nome
-- [ ] Testes automatizados
+- [ ] Atualização automática e incremental de bulas a partir do uso dos pacientes
 
 ## 👤 Autor
 
