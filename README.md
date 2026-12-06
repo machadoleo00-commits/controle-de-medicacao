@@ -6,7 +6,7 @@ Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em um
 
 Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados já está preparado para isso (tabela `usuarios` e chaves estrangeiras). Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados e o **cadastro de usuários** já estão prontos. O login e a separação dos dados por usuário são as próximas etapas. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -50,14 +50,20 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 - Erro 404 ao tentar editar ou confirmar um medicamento que não existe.
 - Durações exibidas em português, sem microssegundos (por exemplo, `3 dias, 19:15:12`).
 - Validação básica no formulário: campos obrigatórios e valores numéricos mínimos.
-- **Banco preparado para vários usuários**: tabela `usuarios` (com e-mail único e senha guardada apenas como hash) e cada tratamento ligado a um usuário por chave estrangeira.
+- **Cadastro de usuário** (`/cadastro`):
+  - validações no servidor: campos obrigatórios, senha com no mínimo 8 caracteres, confirmação de senha igual à senha e e-mail com formato mínimo válido;
+  - e-mail padronizado em minúsculas e sem espaços nas pontas, e único no banco (e-mail repetido é recusado com mensagem);
+  - a senha é guardada **apenas como hash** (`werkzeug.security`), nunca em texto puro;
+  - mensagens de erro exibidas com `flash`, e o formulário mantém o nome e o e-mail digitados (a senha nunca é devolvida à página).
+- **Banco preparado para vários usuários**: cada tratamento é ligado a um usuário por chave estrangeira.
 
 ## 🛠 Tecnologias
 
 | Tecnologia | Uso |
 |---|---|
 | Python 3 | Linguagem principal |
-| Flask | Servidor web, rotas e templates |
+| Flask | Servidor web, rotas, sessões e mensagens `flash` |
+| Werkzeug | Geração do hash das senhas (já incluso no Flask) |
 | Jinja2 | Templates HTML com herança, laços e condicionais (já incluso no Flask) |
 | SQLite (`sqlite3`) | Banco de dados local, já incluso no Python |
 | JavaScript | Leitura do estado das doses e notificações (Notification API) |
@@ -98,10 +104,11 @@ controle-de-medicacao/
 │   ├── styles.css      # Estilos da interface
 │   └── alertas.js      # Permissão e notificações do navegador
 ├── templates/
-│   ├── base.html       # Layout comum (menu, CSS e bloco de cabeçalho)
+│   ├── base.html       # Layout comum (menu, mensagens flash, CSS e blocos)
 │   ├── index.html      # Lista de medicamentos, estados e botões
-│   ├── add.html        # Formulário de cadastro
-│   └── editar.html     # Formulário de edição
+│   ├── add.html        # Formulário de cadastro de medicamento
+│   ├── editar.html     # Formulário de edição
+│   └── cadastro.html   # Formulário de cadastro de usuário
 ├── docs/
 │   └── tabela.png      # Captura de tela usada neste README
 ├── requirements.txt    # Dependências do projeto
@@ -158,6 +165,10 @@ Para parar o servidor, use `Ctrl + C` no terminal.
 
 > O app roda com `debug=True`, que recarrega o servidor ao salvar arquivos. Esse modo é apenas para desenvolvimento e não deve ser usado em produção.
 
+### Primeiro uso
+
+Enquanto o login não existe, o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. Por isso, **antes de adicionar o primeiro medicamento, cadastre um usuário em** `http://127.0.0.1:5000/cadastro`. O primeiro usuário criado num banco novo recebe o `id` 1.
+
 ### Ativar os alertas
 
 1. Na página inicial, clique em **Ativar alertas** e escolha **Permitir** quando o navegador perguntar.
@@ -174,7 +185,7 @@ SQLite, arquivo `tratamento.db`, com três tabelas. A função `conectar()`, em 
 |---|---|---|
 | `id` | INTEGER (chave primária) | Identificador do usuário |
 | `nome` | TEXT (obrigatório) | Nome do usuário |
-| `email` | TEXT (único, obrigatório) | E-mail, usado para o login |
+| `email` | TEXT (único, obrigatório) | E-mail, guardado em minúsculas e usado para o login |
 | `senha_hash` | TEXT (obrigatório) | Hash da senha (a senha em si nunca é guardada) |
 
 **`tratamento`**: os medicamentos cadastrados.
@@ -206,7 +217,9 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/` | Lista os medicamentos com tempos, estado e ações |
-| GET | `/add` | Exibe o formulário de cadastro |
+| GET | `/cadastro` | Exibe o formulário de cadastro de usuário |
+| POST | `/cadastro` | Valida os dados, grava o usuário com a senha em hash e redireciona para `/` (em caso de erro, reexibe o formulário com a mensagem) |
+| GET | `/add` | Exibe o formulário de cadastro de medicamento |
 | POST | `/add` | Recebe o formulário, grava no banco e redireciona para `/` |
 | GET | `/editar/<id>` | Exibe o formulário de edição preenchido (404 se o `id` não existir) |
 | POST | `/editar/<id>` | Atualiza o medicamento e redireciona para `/` |
@@ -222,14 +235,15 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - Os cálculos buscam o medicamento pelo **nome**. Dois medicamentos com o mesmo nome podem se confundir. A solução planejada é trocar a busca pelo `id` e filtrar por usuário.
 - A primeira dose é considerada **um intervalo após o cadastro**, e não um horário escolhido pelo usuário.
 - A exclusão é imediata, sem tela de confirmação.
-- **Cadastro e login ainda não existem na interface.** O banco já separa os dados por usuário, mas as telas e a proteção das rotas estão nas próximas etapas. Por enquanto o app foi pensado para uso local e individual.
+- **O login ainda não existe.** Os usuários já podem se cadastrar, mas todos os tratamentos aparecem para qualquer pessoa, e o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. A separação dos dados por usuário e a proteção das rotas estão nas próximas etapas.
+- A chave secreta da aplicação (usada pelo `flash`) está fixa no código, apenas para desenvolvimento. Ela será movida para uma variável de ambiente.
 
 ## 🗺 Próximos passos
 
 Evolução para multiusuário, em etapas:
 
 - [x] **Etapa 1: Banco de dados.** Tabela `usuarios`, chaves estrangeiras e exclusão em cascata das doses
-- [ ] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
+- [x] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
 - [ ] **Etapa 3: Login e logout.** Sessão do Flask, com a chave secreta em variável de ambiente
 - [ ] **Etapa 4: Rotas protegidas e isolamento.** Cada usuário acessa apenas os próprios tratamentos
 - [ ] **Etapa 5: Segurança básica.** Proteção CSRF e configuração por arquivo `.env`
@@ -246,6 +260,7 @@ Já concluído:
 - [x] Atualização automática da página
 - [x] Alertas com notificação do navegador
 - [x] Apagar as confirmações ao excluir um medicamento
+- [x] Cadastro de usuários com validações e senha em hash
 
 Melhorias futuras:
 

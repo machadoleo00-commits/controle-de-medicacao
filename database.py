@@ -41,6 +41,29 @@ cursor.execute("""
 conexao.commit()
 conexao.close()
 
+
+def adicionar_usuario(nome, email, senha_hash):
+    conexao = conectar()
+    cursor = conexao.cursor()
+    try:
+        cursor.execute("INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)", (nome, email, senha_hash))
+        conexao.commit()
+        retorno = cursor.lastrowid
+    except sqlite3.IntegrityError:
+        retorno = None
+    finally:
+        conexao.close()
+    return retorno
+
+def listar_usuario_por_email(email):
+    conexao = conectar()
+    cursor = conexao.cursor()
+    cursor.execute("SELECT * FROM usuarios WHERE email = ?", (email,))
+    usuario = cursor.fetchone()
+    conexao.close()
+    return usuario
+
+
 def adicionar_medicamento(medicamento, posologia, tempo, usuario_id):
     conexao = conectar()
     cursor = conexao.cursor()
