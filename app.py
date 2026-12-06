@@ -2,10 +2,12 @@ from flask import Flask, flash, request, render_template, redirect, url_for, abo
 import database
 from funcoes import *
 from werkzeug.security import generate_password_hash
+import os
+from dotenv import load_dotenv
 
-
+load_dotenv()
 app = Flask(__name__)
-app.secret_key = "chave-de-teste"
+app.secret_key = os.environ["SECRET_KEY"]
 
 @app.route('/', methods=['GET'])
 def index():

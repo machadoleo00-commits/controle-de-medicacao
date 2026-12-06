@@ -2,3 +2,4 @@ __pycache__/
 tratamento.db
 .venv/
 venv/
+.env
