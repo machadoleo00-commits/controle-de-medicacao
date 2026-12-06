@@ -4,9 +4,9 @@
 
 Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em uma tabela, **quanto tempo falta para a próxima dose** e **quanto tempo falta para o fim do tratamento**. O app também avisa na hora de tomar cada dose, com **notificação do navegador**, e permite **confirmar** a dose tomada com um botão.
 
-Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, cálculo com datas e JavaScript.
+Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados e o **cadastro de usuários** já estão prontos. O login e a separação dos dados por usuário são as próximas etapas. Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados, o **cadastro** e o **login** de usuários já estão prontos. A proteção das rotas e a separação dos dados por usuário são as próximas etapas. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -55,6 +55,14 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
   - e-mail padronizado em minúsculas e sem espaços nas pontas, e único no banco (e-mail repetido é recusado com mensagem);
   - a senha é guardada **apenas como hash** (`werkzeug.security`), nunca em texto puro;
   - mensagens de erro exibidas com `flash`, e o formulário mantém o nome e o e-mail digitados (a senha nunca é devolvida à página).
+- **Login e logout** (`/login` e `/logout`):
+  - a senha digitada é conferida com `check_password_hash`;
+  - e-mail inexistente e senha errada geram **a mesma mensagem**, para não revelar quais e-mails estão cadastrados;
+  - o login guarda o `id` do usuário na **sessão do Flask** (cookie assinado com a chave secreta);
+  - o logout limpa a sessão e só aceita `POST`, para que um simples link não deslogue ninguém.
+- **Menu dinâmico**: sem login, aparecem *Entrar* e *Cadastro*; com login, aparecem *Medicamentos*, *Adicionar Medicamento* e *Sair*.
+- **Chave secreta fora do código**: o `SECRET_KEY` é lido de um arquivo `.env` (não versionado), com um `.env.example` de modelo no repositório.
+- **Interface estilizada**: menu, formulários e mensagens com CSS próprio.
 - **Banco preparado para vários usuários**: cada tratamento é ligado a um usuário por chave estrangeira.
 
 ## 🛠 Tecnologias
@@ -63,7 +71,8 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 |---|---|
 | Python 3 | Linguagem principal |
 | Flask | Servidor web, rotas, sessões e mensagens `flash` |
-| Werkzeug | Geração do hash das senhas (já incluso no Flask) |
+| Werkzeug | Geração e conferência do hash das senhas (já incluso no Flask) |
+| python-dotenv | Leitura das variáveis de ambiente a partir do arquivo `.env` |
 | Jinja2 | Templates HTML com herança, laços e condicionais (já incluso no Flask) |
 | SQLite (`sqlite3`) | Banco de dados local, já incluso no Python |
 | JavaScript | Leitura do estado das doses e notificações (Notification API) |
@@ -104,19 +113,21 @@ controle-de-medicacao/
 │   ├── styles.css      # Estilos da interface
 │   └── alertas.js      # Permissão e notificações do navegador
 ├── templates/
-│   ├── base.html       # Layout comum (menu, mensagens flash, CSS e blocos)
+│   ├── base.html       # Layout comum (menu dinâmico, mensagens flash, CSS e blocos)
 │   ├── index.html      # Lista de medicamentos, estados e botões
 │   ├── add.html        # Formulário de cadastro de medicamento
 │   ├── editar.html     # Formulário de edição
-│   └── cadastro.html   # Formulário de cadastro de usuário
+│   ├── cadastro.html   # Formulário de cadastro de usuário
+│   └── login.html      # Formulário de login
 ├── docs/
 │   └── tabela.png      # Captura de tela usada neste README
+├── .env.example        # Modelo do arquivo de variáveis de ambiente
 ├── requirements.txt    # Dependências do projeto
 ├── .gitignore
 └── README.md
 ```
 
-O arquivo `tratamento.db` é criado automaticamente na primeira execução e não é versionado.
+Os arquivos `tratamento.db` (banco de dados) e `.env` (segredos) são criados localmente e **não são versionados**.
 
 ## 🚀 Como executar
 
@@ -140,7 +151,13 @@ python -m venv .venv
 # 3. Instalar as dependências
 pip install -r requirements.txt
 
-# 4. Rodar a aplicação
+# 4. Criar o arquivo .env a partir do modelo
+Copy-Item .env.example .env
+
+# 5. Gerar uma chave secreta e colar no .env, no lugar do valor de exemplo
+python -c "import secrets; print(secrets.token_hex(32))"
+
+# 6. Rodar a aplicação
 python app.py
 ```
 
@@ -154,8 +171,20 @@ cd controle-de-medicacao
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_hex(32))"   # cole o valor no .env
 python app.py
 ```
+
+### Configuração do `.env`
+
+O arquivo `.env` fica na raiz do projeto (ao lado do `app.py`) e tem uma única linha:
+
+```
+SECRET_KEY=cole-aqui-a-chave-gerada
+```
+
+Sem espaços em volta do `=` e sem aspas. Se o arquivo não existir, o app para ao iniciar com `KeyError: 'SECRET_KEY'`, e isso é proposital: é melhor falhar do que rodar com uma chave vazia. Trocar a chave desconecta todos os usuários logados.
 
 ### Acessar
 
@@ -167,7 +196,8 @@ Para parar o servidor, use `Ctrl + C` no terminal.
 
 ### Primeiro uso
 
-Enquanto o login não existe, o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. Por isso, **antes de adicionar o primeiro medicamento, cadastre um usuário em** `http://127.0.0.1:5000/cadastro`. O primeiro usuário criado num banco novo recebe o `id` 1.
+1. Cadastre um usuário em `http://127.0.0.1:5000/cadastro` e entre em `/login`.
+2. Enquanto a Etapa 4 não for concluída, o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. O primeiro usuário criado num banco novo recebe esse `id`.
 
 ### Ativar os alertas
 
@@ -218,7 +248,10 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 |---|---|---|
 | GET | `/` | Lista os medicamentos com tempos, estado e ações |
 | GET | `/cadastro` | Exibe o formulário de cadastro de usuário |
-| POST | `/cadastro` | Valida os dados, grava o usuário com a senha em hash e redireciona para `/` (em caso de erro, reexibe o formulário com a mensagem) |
+| POST | `/cadastro` | Valida os dados, grava o usuário com a senha em hash e redireciona (em caso de erro, reexibe o formulário com a mensagem) |
+| GET | `/login` | Exibe o formulário de login |
+| POST | `/login` | Confere e-mail e senha, guarda o usuário na sessão e redireciona para `/` (em caso de erro, reexibe o formulário com a mensagem) |
+| POST | `/logout` | Encerra a sessão e redireciona para `/login` |
 | GET | `/add` | Exibe o formulário de cadastro de medicamento |
 | POST | `/add` | Recebe o formulário, grava no banco e redireciona para `/` |
 | GET | `/editar/<id>` | Exibe o formulário de edição preenchido (404 se o `id` não existir) |
@@ -235,8 +268,8 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - Os cálculos buscam o medicamento pelo **nome**. Dois medicamentos com o mesmo nome podem se confundir. A solução planejada é trocar a busca pelo `id` e filtrar por usuário.
 - A primeira dose é considerada **um intervalo após o cadastro**, e não um horário escolhido pelo usuário.
 - A exclusão é imediata, sem tela de confirmação.
-- **O login ainda não existe.** Os usuários já podem se cadastrar, mas todos os tratamentos aparecem para qualquer pessoa, e o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. A separação dos dados por usuário e a proteção das rotas estão nas próximas etapas.
-- A chave secreta da aplicação (usada pelo `flash`) está fixa no código, apenas para desenvolvimento. Ela será movida para uma variável de ambiente.
+- **As rotas ainda não exigem login.** O menu esconde os links de quem não entrou, mas quem digitar um endereço como `/add` ainda acessa a página, todos os tratamentos aparecem para qualquer pessoa, e o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. A proteção das rotas e a separação dos dados por usuário são a Etapa 4.
+- Ainda não há proteção contra CSRF nos formulários (Etapa 5).
 
 ## 🗺 Próximos passos
 
@@ -244,9 +277,9 @@ Evolução para multiusuário, em etapas:
 
 - [x] **Etapa 1: Banco de dados.** Tabela `usuarios`, chaves estrangeiras e exclusão em cascata das doses
 - [x] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
-- [ ] **Etapa 3: Login e logout.** Sessão do Flask, com a chave secreta em variável de ambiente
+- [x] **Etapa 3: Login e logout.** Sessão do Flask, menu dinâmico e chave secreta em variável de ambiente
 - [ ] **Etapa 4: Rotas protegidas e isolamento.** Cada usuário acessa apenas os próprios tratamentos
-- [ ] **Etapa 5: Segurança básica.** Proteção CSRF e configuração por arquivo `.env`
+- [ ] **Etapa 5: Segurança básica.** Proteção CSRF e demais ajustes de configuração
 - [ ] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login e isolamento entre usuários)
 - [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
 - [ ] **Etapa 8: Deploy**
@@ -261,9 +294,13 @@ Já concluído:
 - [x] Alertas com notificação do navegador
 - [x] Apagar as confirmações ao excluir um medicamento
 - [x] Cadastro de usuários com validações e senha em hash
+- [x] Login, logout e sessão
+- [x] Chave secreta fora do código, com `.env`
+- [x] Estilo visual do menu, dos formulários e das mensagens
 
 Melhorias futuras:
 
+- [ ] Página inicial pública em `/` e a lista de medicamentos em `/medicamentos`
 - [ ] Verificar também as doses anteriores não confirmadas
 - [ ] Controlar a repetição do alerta (uma vez por dose ou em intervalos maiores)
 - [ ] Histórico de doses tomadas

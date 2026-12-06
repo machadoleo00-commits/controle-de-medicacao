@@ -1,7 +1,7 @@
-from flask import Flask, flash, request, render_template, redirect, url_for, abort
+from flask import Flask, flash, request, render_template, redirect, session, url_for, abort
 import database
 from funcoes import *
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 import os
 from dotenv import load_dotenv
 
@@ -42,7 +42,28 @@ def cadastro():
             return render_template('cadastro.html', nome=nome, email=email)
         return redirect(url_for('index'))
     return render_template('cadastro.html')
-    
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email'].strip().lower()
+        senha = request.form['senha']
+        usuario = database.listar_usuario_por_email(email)
+        if not usuario:
+            flash("Email ou senha incorretos.")
+            return render_template('login.html', email=email)
+        if not check_password_hash(usuario[3], senha):
+            flash("Email ou senha incorretos.")
+            return render_template('login.html', email=email)
+        session['usuario_id'] = usuario[0]
+        return redirect(url_for('index'))
+    return render_template('login.html')
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
 @app.route('/add', methods=['GET', 'POST'])
 def add():
     if request.method == 'POST':

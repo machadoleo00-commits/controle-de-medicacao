@@ -8,10 +8,19 @@
 <body>
     <div class="container-fluid">
       
-        <ul>
-          <li><a href="{{ url_for('index') }}" class="nav-link">Medicamentos</a></li>
-          <li><a href="{{ url_for('add') }}" class="nav-link">Adicionar Medicamento</a></li>
-          <li><a href="{{ url_for('cadastro') }}" class="nav-link">Cadastro</a></li>
+        <ul class="menu">
+            {% if session.get('usuario_id') %}
+                <li><a href="{{ url_for('index') }}" class="nav-link">Medicamentos</a></li>
+                <li><a href="{{ url_for('add') }}" class="nav-link">Adicionar Medicamento</a></li>
+                <li>
+                    <form method="POST" action="{{ url_for('logout') }}">
+                        <button type="submit">Sair</button>
+                    </form>
+                </li>
+            {% else %}
+                <li><a href="{{ url_for('login') }}" class="nav-link">Entrar</a></li>
+                <li><a href="{{ url_for('cadastro') }}" class="nav-link">Cadastro</a></li>
+            {% endif %}
         </ul>   
     {% with mensagens = get_flashed_messages() %}
         {% if mensagens %}

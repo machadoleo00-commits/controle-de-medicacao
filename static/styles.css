@@ -1,3 +1,113 @@
+
+body {
+    font-family: system-ui, "Segoe UI", sans-serif;
+    background: #f4f6f8;
+    color: #222;
+    margin: 0;
+}
+
+.container-fluid {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+
+.menu {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0 0 1.5rem;
+    padding: 0 0 1rem;
+    border-bottom: 1px solid #d8dde3;
+}
+
+.menu a {
+    color: #1a5fb4;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.menu a:hover {
+    text-decoration: underline;
+}
+
+.menu form {
+    margin: 0;
+}
+
+.menu button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #c01c28;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
+.formulario {
+    background: #fff;
+    border: 1px solid #d8dde3;
+    border-radius: 10px;
+    padding: 1.5rem;
+    max-width: 380px;
+}
+
+.formulario div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+}
+
+.formulario label {
+    font-weight: 600;
+}
+
+.formulario input {
+    padding: 0.6rem 0.7rem;
+    border: 1px solid #b8c0c8;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+
+.formulario input:focus {
+    outline: 2px solid #1a5fb4;
+    border-color: transparent;
+}
+
+.formulario button {
+    width: 100%;
+    padding: 0.7rem;
+    border: none;
+    border-radius: 6px;
+    background: #1a5fb4;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.formulario button:hover {
+    background: #154d92;
+}
+
+
+.mensagens {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    background: #fdecea;
+    border: 1px solid #f5c2c0;
+    border-radius: 6px;
+    color: #8a1c1c;
+}
+
+
 .botao {
     display: inline-block;
     padding: 6px 12px;
@@ -14,16 +124,18 @@
     background: #ddd;
 }
 
+
 th, td {
-            padding: 8px 16px;
-            text-align: left;
-            border-bottom: 1px solid #ccc;
+    padding: 8px 16px;
+    text-align: left;
+    border-bottom: 1px solid #ccc;
 }
 
 table {
-            border-collapse: collapse;
-            width: 100%;
+    border-collapse: collapse;
+    width: 100%;
 }
+
 .acoes {
     display: flex;
     gap: 8px;
@@ -34,10 +146,4 @@ table {
 .acoes form {
     margin: 0;
 }
-
-.mensagens {
-    list-style-type: none;
-    padding: 0;
-    margin: 0 0 16px 0;
-    color: red;
-}
+<ul class="menu">
