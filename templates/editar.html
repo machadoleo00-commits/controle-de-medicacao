@@ -5,6 +5,7 @@
 <h1>Editar Medicamento</h1>
 
 <form method = "POST" action = "{{ url_for('editar', id=medicamento[0]) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
         <label for="medicamento">Medicamento:</label>
         <input type="text" id="medicamento" name="medicamento" value="{{ medicamento[1] }}" required>

@@ -5,6 +5,7 @@
 <h1>Adicionar Medicamento</h1>
 
 <form class="formulario" method = "POST" action = "{{ url_for('add') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div>
         <label for="medicamento">Medicamento:</label>
         <input type="text" id="medicamento" name="medicamento" required>

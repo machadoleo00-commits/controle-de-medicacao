@@ -44,11 +44,13 @@
             <td>
                 <div class = "acoes">
                     <form method="POST" action="{{ url_for('excluir', id=m.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class='botao'>Excluir</button>
                     </form>
-                    <a href="{{ url_for('editar', id=m.id) }}"class = 'botao'>Editar</a>
+                    <a href="{{ url_for('editar', id=m.id) }}" class = 'botao'>Editar</a>
                     {% if m.estado == "Hora_de_tomar" or m.estado == "Atrasado" %}
                     <form method="POST" action="{{ url_for('tomei', id=m.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="botao">Marcar como tomada</button>
                     </form>
                 </div>

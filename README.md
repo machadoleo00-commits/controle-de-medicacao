@@ -6,7 +6,7 @@ Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em um
 
 Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, autorização, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas e o isolamento dos dados por usuário já estão prontos. As próximas etapas são segurança básica (CSRF), testes automatizados, Docker e deploy. Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas, o isolamento dos dados por usuário e a proteção contra CSRF já estão prontos. As próximas etapas são testes automatizados, Docker e deploy. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -65,6 +65,8 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 - **Página inicial pública** (`/`): apresenta o app e mostra os botões de login e cadastro para quem ainda não entrou; quem já está logado vê um botão para a lista de medicamentos e pode visitá-la a qualquer momento pelo link *Início* do menu.
 - **Menu dinâmico**: sem login, aparecem *Início*, *Entrar* e *Cadastro*; com login, aparecem *Início*, *Medicamentos*, *Adicionar Medicamento* e *Sair*.
 - **Chave secreta fora do código**: o `SECRET_KEY` é lido de um arquivo `.env` (não versionado), com um `.env.example` de modelo no repositório.
+- **Proteção contra CSRF**: todo `POST` exige um token secreto, enviado por um campo escondido em cada formulário (login, cadastro, adicionar, editar, excluir, marcar como tomada e sair). Pedidos sem token válido são recusados, e a pessoa volta à página inicial com um aviso.
+- **Cookie de sessão mais restrito**: marcado como `HttpOnly` (o JavaScript da página não consegue lê-lo) e `SameSite=Lax` (o navegador não o envia em formulários vindos de outros sites).
 - **Interface estilizada**: menu, formulários e mensagens com CSS próprio.
 
 ## 🛠 Tecnologias
@@ -74,6 +76,7 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 | Python 3 | Linguagem principal |
 | Flask | Servidor web, rotas, sessões e mensagens `flash` |
 | Werkzeug | Geração e conferência do hash das senhas (já incluso no Flask) |
+| Flask-WTF | Proteção contra CSRF (token em todos os formulários `POST`) |
 | python-dotenv | Leitura das variáveis de ambiente a partir do arquivo `.env` |
 | Jinja2 | Templates HTML com herança, laços e condicionais (já incluso no Flask) |
 | SQLite (`sqlite3`) | Banco de dados local, já incluso no Python |
@@ -264,6 +267,8 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 | POST | `/excluir/<id>` | Exclui o medicamento e redireciona para `/medicamentos` (404 se não for do usuário; requer login) |
 | POST | `/tomei/<id>` | Confirma a dose pendente do medicamento (404 se não for do usuário; requer login) |
 
+Todas as rotas `POST` exigem o token CSRF enviado pelos formulários.
+
 ## ⚠️ Limitações conhecidas
 
 - **Só a última dose passada é verificada.** Se uma dose for esquecida e a seguinte chegar, a esquecida deixa de aparecer como pendente.
@@ -272,7 +277,7 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - O som é o padrão do sistema operacional, e não um som do app.
 - A primeira dose é considerada **um intervalo após o cadastro**, e não um horário escolhido pelo usuário.
 - A exclusão é imediata, sem tela de confirmação.
-- Ainda não há proteção contra CSRF nos formulários (Etapa 5).
+- O cookie de sessão ainda não é marcado como `Secure`, porque o app roda em HTTP local. Isso entra no deploy com HTTPS (Etapa 8).
 - Não há recuperação de senha nem confirmação do e-mail cadastrado.
 - Não há testes automatizados (Etapa 6).
 
@@ -284,7 +289,7 @@ Evolução para multiusuário, em etapas:
 - [x] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
 - [x] **Etapa 3: Login e logout.** Sessão do Flask, menu dinâmico e chave secreta em variável de ambiente
 - [x] **Etapa 4: Rotas protegidas e isolamento.** Decorator `login_required`, consultas filtradas pelo dono e página inicial pública
-- [ ] **Etapa 5: Segurança básica.** Proteção CSRF e demais ajustes de configuração
+- [x] **Etapa 5: Segurança básica.** Proteção CSRF em todos os formulários e cookie de sessão mais restrito
 - [ ] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login e isolamento entre usuários)
 - [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
 - [ ] **Etapa 8: Deploy**
@@ -305,6 +310,7 @@ Já concluído:
 - [x] Rotas protegidas e dados separados por usuário
 - [x] Cálculos de dose feitos pelo `id` do tratamento, e não pelo nome
 - [x] Página inicial pública em `/` e lista em `/medicamentos`
+- [x] Proteção contra CSRF nos formulários
 
 Melhorias futuras:
 

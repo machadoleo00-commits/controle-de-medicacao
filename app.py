@@ -5,10 +5,14 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import os
 from dotenv import load_dotenv
 from functools import wraps
+from flask_wtf.csrf import CSRFProtect, CSRFError
 
 load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
+csrf = CSRFProtect(app)
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 def login_required(f):
     @wraps(f)
@@ -18,6 +22,11 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return verificar
+
+@app.errorhandler(CSRFError)
+def erro_csrf(e):
+    flash("Sua sessão expirou. Tente novamente.")
+    return redirect(url_for('home'))
 
 @app.route('/')
 def home():
