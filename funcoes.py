@@ -2,25 +2,25 @@ from database import *
 import datetime
 
 
-def inicio_tratamento(medicamento):
-    inicio = datetime.datetime.fromisoformat(listar_inicio_medicamento(medicamento)[0])
+def inicio_tratamento(id):
+    inicio = datetime.datetime.fromisoformat(listar_inicio_medicamento(id)[0])
     return inicio
 
-def intervalo_medicamento(medicamento):
-    posologia = listar_posologia_medicamento(medicamento)[0]
+def intervalo_medicamento(id):
+    posologia = listar_posologia_medicamento(id)[0]
     intervalo = 24/posologia
     return intervalo
 
-def fim_tratamento_medicamento(medicamento):
-    inicio = inicio_tratamento(medicamento)
-    tempo = listar_tempo_medicamento(medicamento)[0]
+def fim_tratamento_medicamento(id):
+    inicio = inicio_tratamento(id)
+    tempo = listar_tempo_medicamento(id)[0]
     fim = inicio + datetime.timedelta(days=tempo)
     return fim
 
-def proxima_dose(medicamento):
-    inicio = inicio_tratamento(medicamento)
-    fim = fim_tratamento_medicamento(medicamento)
-    intervalo = intervalo_medicamento(medicamento)  
+def proxima_dose(id):
+    inicio = inicio_tratamento(id)
+    fim = fim_tratamento_medicamento(id)
+    intervalo = intervalo_medicamento(id)  
     tratamento = inicio + datetime.timedelta(hours=intervalo)
     while tratamento <= fim:
         if tratamento >= datetime.datetime.now():
@@ -36,10 +36,10 @@ def formatar_duracao(duracao):
 
 
             
-def ultima_dose_passada(medicamento):
-    inicio = inicio_tratamento(medicamento)
-    fim = fim_tratamento_medicamento(medicamento)
-    intervalo = intervalo_medicamento(medicamento)  
+def ultima_dose_passada(id):
+    inicio = inicio_tratamento(id)
+    fim = fim_tratamento_medicamento(id)
+    intervalo = intervalo_medicamento(id)  
     tratamento = inicio + datetime.timedelta(hours=intervalo)
     ultima_dose = None
     while tratamento <= fim:
@@ -57,14 +57,14 @@ def formatar_horario_dose(horario):
         return horario.strftime("%Y-%m-%d %H:%M")
 
     
-def estado_dose(medicamento_id, nome):
+def estado_dose(id):
     agora = datetime.datetime.now()
-    ultima= ultima_dose_passada(nome)
-    if fim_tratamento_medicamento(nome) < agora:
+    ultima= ultima_dose_passada(id)
+    if fim_tratamento_medicamento(id) < agora:
         return "Finalizado"
     elif ultima is None:
         return "Aguardando"
-    elif dose_confirmada(medicamento_id, formatar_horario_dose(ultima)):
+    elif dose_confirmada(id, formatar_horario_dose(ultima)):
         return "Confirmado"
     else:
         if agora - ultima > datetime.timedelta(minutes=10):
@@ -73,20 +73,20 @@ def estado_dose(medicamento_id, nome):
             return "Hora_de_tomar"
 
 
-def resumo_tratamento():
+def resumo_tratamento(usuario_id):
     resultado = []
-    for linha in listar_medicamentos():
+    for linha in listar_medicamentos(usuario_id):
         id = linha[0]
         nome = linha[1]
         posologia = linha[2]
-        proxima_data = proxima_dose(nome)
-        estado = estado_dose(id, nome)
+        proxima_data = proxima_dose(id)
+        estado = estado_dose(id)
         if proxima_data:
             proxima = proxima_data - datetime.datetime.now()
             proxima = str(proxima).split('.')[0]
         else:
             proxima = None
-        final = fim_tratamento_medicamento(nome) - datetime.datetime.now()
+        final = fim_tratamento_medicamento(id) - datetime.datetime.now()
         if final <= datetime.timedelta(days=0):
             final = None
         else: 

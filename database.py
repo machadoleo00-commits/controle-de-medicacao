@@ -73,56 +73,60 @@ def adicionar_medicamento(medicamento, posologia, tempo, usuario_id):
     conexao.close()
     return retorno
 
-def listar_medicamentos():
+def listar_medicamentos(usuario_id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT * FROM tratamento")
+    cursor.execute("SELECT * FROM tratamento WHERE usuario_id = ?", (usuario_id,))
     medicamentos = cursor.fetchall()
     conexao.close()
     return medicamentos
 
-def listar_medicamento_por_id(id):
+def listar_medicamento_por_id(id, usuario_id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT * FROM tratamento WHERE id = ?", (id,))
+    cursor.execute("SELECT * FROM tratamento WHERE id = ? AND usuario_id = ?", (id, usuario_id))
     medicamento = cursor.fetchone()
     conexao.close()
     return medicamento
 
-def atualizar_medicamento(id, medicamento, posologia, tempo):
+def atualizar_medicamento(id, medicamento, posologia, tempo, usuario_id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("UPDATE tratamento SET medicamento = ?, posologia = ?, tempo = ? WHERE id = ?", (medicamento, posologia, tempo, id))
+    cursor.execute("UPDATE tratamento SET medicamento = ?, posologia = ?, tempo = ? WHERE id = ? AND usuario_id = ?", (medicamento, posologia, tempo, id, usuario_id))
+    alterou = cursor.rowcount > 0
     conexao.commit()
     conexao.close()
+    return alterou
 
-def deletar_medicamento(id):
+def deletar_medicamento(id, usuario_id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("DELETE FROM tratamento WHERE id = ?", (id,))
+    cursor.execute("DELETE FROM tratamento WHERE id = ? AND usuario_id = ?", (id, usuario_id))
+    apagou = cursor.rowcount > 0
     conexao.commit()
     conexao.close()
+    return apagou
 
-def listar_posologia_medicamento(medicamento):
+def listar_posologia_medicamento(id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT posologia FROM tratamento WHERE medicamento = ?", (medicamento,))
+    cursor.execute("SELECT posologia FROM tratamento WHERE id = ?", (id,))
     posologia = cursor.fetchone()
     conexao.close()
     return posologia
 
-def listar_tempo_medicamento(medicamento):
+def listar_tempo_medicamento(id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT tempo FROM tratamento WHERE medicamento = ?", (medicamento,))
+    cursor.execute("SELECT tempo FROM tratamento WHERE id = ?", (id,))
     tempo = cursor.fetchone()
     conexao.close()
     return tempo
 
-def listar_inicio_medicamento(medicamento):
+def listar_inicio_medicamento(id):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT inicio FROM tratamento WHERE medicamento = ?", (medicamento,))
+    cursor.execute("SELECT inicio FROM tratamento WHERE id = ?", (id,))
     inicio = cursor.fetchone()
     conexao.close()
     return inicio

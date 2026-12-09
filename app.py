@@ -4,19 +4,37 @@ from funcoes import *
 from werkzeug.security import check_password_hash, generate_password_hash
 import os
 from dotenv import load_dotenv
+from functools import wraps
 
 load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 
-@app.route('/', methods=['GET'])
-def index():
-    medicamentos = resumo_tratamento()
+def login_required(f):
+    @wraps(f)
+    def verificar(*args, **kwargs):
+        if 'usuario_id' not in session:
+            flash("Você precisa estar logado para acessar esta página.")
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return verificar
+
+@app.route('/')
+def home():
+    
+    return render_template('home.html')
+
+@app.route('/medicamentos', methods=['GET'])
+@login_required
+def medicamentos():
+    medicamentos = resumo_tratamento(session.get('usuario_id'))
     return render_template('index.html', medicamentos=medicamentos)
 
 
 @app.route('/cadastro', methods=['GET', 'POST'])
 def cadastro():
+    if 'usuario_id' in session:
+        return redirect(url_for('medicamentos'))
     if request.method == 'POST':
         email = request.form['email'].strip().lower()
         senha= request.form['senha']
@@ -40,11 +58,13 @@ def cadastro():
         if usuario_id is None:
             flash("Email já cadastrado.")
             return render_template('cadastro.html', nome=nome, email=email)
-        return redirect(url_for('index'))
+        return redirect(url_for('login'))
     return render_template('cadastro.html')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    if 'usuario_id' in session:
+        return redirect(url_for('medicamentos'))
     if request.method == 'POST':
         email = request.form['email'].strip().lower()
         senha = request.form['senha']
@@ -56,7 +76,7 @@ def login():
             flash("Email ou senha incorretos.")
             return render_template('login.html', email=email)
         session['usuario_id'] = usuario[0]
-        return redirect(url_for('index'))
+        return redirect(url_for('medicamentos'))
     return render_template('login.html')
 
 @app.route('/logout', methods=['POST'])
@@ -65,43 +85,50 @@ def logout():
     return redirect(url_for('login'))
 
 @app.route('/add', methods=['GET', 'POST'])
+@login_required
 def add():
     if request.method == 'POST':
         medicamento = request.form['medicamento']
         posologia = int(request.form['posologia'])
         tempo = int(request.form['tempo'])
-        database.adicionar_medicamento(medicamento, posologia, tempo, 1)
-        return redirect(url_for('index'))
+        database.adicionar_medicamento(medicamento, posologia, tempo, session.get('usuario_id'))
+        return redirect(url_for('medicamentos'))
     return render_template('add.html')
 
 @app.route('/excluir/<int:id>', methods =['POST'])
+@login_required
 def excluir(id):
-    database.deletar_medicamento(id)
-    return redirect(url_for('index'))
+    if not database.deletar_medicamento(id, session.get('usuario_id')):
+        abort(404)
+    return redirect(url_for('medicamentos'))
 
 @app.route('/editar/<int:id>', methods=['GET', 'POST'])
+@login_required
 def editar(id):
-    medicamento = database.listar_medicamento_por_id(id)
+    medicamento = database.listar_medicamento_por_id(id, session.get('usuario_id'))
     if not medicamento:
         abort(404)
     if request.method == 'POST':
         nome = request.form['medicamento']
         posologia = int(request.form['posologia'])
         tempo = int(request.form['tempo'])
-        database.atualizar_medicamento(id, nome, posologia, tempo)
-        return redirect(url_for('index'))
+        alterou = database.atualizar_medicamento(id, nome, posologia, tempo, session.get('usuario_id'))
+        if not alterou:
+            abort(404)
+        return redirect(url_for('medicamentos'))
     return render_template('editar.html', medicamento=medicamento)
 
 @app.route('/tomei/<int:id>', methods=['POST'])
+@login_required
 def tomei(id):
-    medicamento = database.listar_medicamento_por_id(id)
+    medicamento = database.listar_medicamento_por_id(id, session.get('usuario_id'))
     if not medicamento:
         abort(404)
-    proximo_horario_dose = ultima_dose_passada(medicamento[1])
+    proximo_horario_dose = ultima_dose_passada(id)
     horario = formatar_horario_dose(proximo_horario_dose)
     if proximo_horario_dose and not database.dose_confirmada(id, horario):
         database.registrar_dose(id, horario)
-    return redirect(url_for('index'))
+    return redirect(url_for('medicamentos'))
 
 if __name__ == '__main__':
     app.run(debug=True)

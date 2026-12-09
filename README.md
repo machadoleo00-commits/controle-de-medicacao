@@ -4,9 +4,9 @@
 
 Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em uma tabela, **quanto tempo falta para a próxima dose** e **quanto tempo falta para o fim do tratamento**. O app também avisa na hora de tomar cada dose, com **notificação do navegador**, e permite **confirmar** a dose tomada com um botão.
 
-Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, cálculo com datas e JavaScript.
+Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, autorização, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app está sendo transformado em um sistema **multiusuário**, com cadastro, login, testes automatizados, Docker e deploy. O banco de dados, o **cadastro** e o **login** de usuários já estão prontos. A proteção das rotas e a separação dos dados por usuário são as próximas etapas. Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas e o isolamento dos dados por usuário já estão prontos. As próximas etapas são segurança básica (CSRF), testes automatizados, Docker e deploy. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -30,7 +30,7 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 
 - **Cadastro** de medicamento com nome, doses por dia (posologia) e duração do tratamento em dias.
 - Registro automático da **data e hora de início** do tratamento no momento do cadastro.
-- **Listagem** de todos os medicamentos em uma tabela com:
+- **Listagem** dos medicamentos do usuário em uma tabela com:
   - nome do medicamento e doses por dia;
   - tempo restante até a próxima dose;
   - tempo restante até o fim do tratamento;
@@ -43,11 +43,10 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
   - `Confirmado`: a dose atual já foi marcada como tomada;
   - `Finalizado`: o tratamento terminou.
 - **Confirmação de dose** pelo botão "Marcar como tomada", que aparece só nos estados `Hora_de_tomar` e `Atrasado`. Confirmar a mesma dose duas vezes não cria registro duplicado.
-- **Atualização automática** da página inicial a cada 60 segundos.
+- **Atualização automática** da página de medicamentos a cada 60 segundos.
 - **Alertas no navegador**: um botão "Ativar alertas" pede permissão ao usuário, e as notificações do sistema avisam quando uma dose está em `Hora_de_tomar` ou `Atrasado`. O som é o padrão do sistema operacional.
 - **Edição** de um medicamento, com o formulário já preenchido. A data de início é preservada.
 - **Exclusão** de um medicamento por requisição `POST`, evitando que um simples acesso a um link apague dados. As doses confirmadas do medicamento são apagadas junto (`ON DELETE CASCADE`).
-- Erro 404 ao tentar editar ou confirmar um medicamento que não existe.
 - Durações exibidas em português, sem microssegundos (por exemplo, `3 dias, 19:15:12`).
 - Validação básica no formulário: campos obrigatórios e valores numéricos mínimos.
 - **Cadastro de usuário** (`/cadastro`):
@@ -59,11 +58,14 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
   - a senha digitada é conferida com `check_password_hash`;
   - e-mail inexistente e senha errada geram **a mesma mensagem**, para não revelar quais e-mails estão cadastrados;
   - o login guarda o `id` do usuário na **sessão do Flask** (cookie assinado com a chave secreta);
-  - o logout limpa a sessão e só aceita `POST`, para que um simples link não deslogue ninguém.
-- **Menu dinâmico**: sem login, aparecem *Entrar* e *Cadastro*; com login, aparecem *Medicamentos*, *Adicionar Medicamento* e *Sair*.
+  - o logout limpa a sessão e só aceita `POST`, para que um simples link não deslogue ninguém;
+  - quem já está logado e abre `/login` ou `/cadastro` é redirecionado para a lista.
+- **Rotas protegidas**: um decorator `login_required` bloqueia a lista, o cadastro, a edição, a exclusão e a confirmação de doses para quem não está logado, redirecionando para o login com uma mensagem.
+- **Isolamento dos dados por usuário**: toda consulta ao banco filtra pelo dono do tratamento (`usuario_id`). Um usuário nunca vê, edita, exclui ou confirma doses de tratamentos de outra pessoa. Quando o tratamento não é dele, a resposta é **404**, o mesmo de um id inexistente, para não revelar que o registro existe.
+- **Página inicial pública** (`/`): apresenta o app e mostra os botões de login e cadastro para quem ainda não entrou; quem já está logado vê um botão para a lista de medicamentos e pode visitá-la a qualquer momento pelo link *Início* do menu.
+- **Menu dinâmico**: sem login, aparecem *Início*, *Entrar* e *Cadastro*; com login, aparecem *Início*, *Medicamentos*, *Adicionar Medicamento* e *Sair*.
 - **Chave secreta fora do código**: o `SECRET_KEY` é lido de um arquivo `.env` (não versionado), com um `.env.example` de modelo no repositório.
 - **Interface estilizada**: menu, formulários e mensagens com CSS próprio.
-- **Banco preparado para vários usuários**: cada tratamento é ligado a um usuário por chave estrangeira.
 
 ## 🛠 Tecnologias
 
@@ -80,7 +82,7 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 
 ## 🧮 Como funciona o cálculo das doses
 
-O banco guarda a data de início do tratamento, e todos os tempos são calculados a partir dela:
+O banco guarda a data de início do tratamento, e todos os tempos são calculados a partir dela, sempre a partir do `id` do tratamento:
 
 - **Intervalo entre doses** = `24 horas ÷ doses por dia`. Com 3 doses por dia, o intervalo é de 8 horas.
 - **Primeira dose** = início do tratamento + um intervalo.
@@ -98,7 +100,7 @@ Em vez de manter um processo em segundo plano, o app **recalcula o estado de cad
 2. Ela consulta a tabela `doses_tomadas` para saber se essa dose já foi confirmada.
 3. Se não foi, compara o tempo passado com a tolerância de 10 minutos: dentro dela o estado é `Hora_de_tomar`, depois dela é `Atrasado`.
 4. A tabela guarda o estado e o nome de cada linha em atributos `data-`, e o `static/alertas.js` os lê e dispara uma notificação para cada dose pendente.
-5. Ao clicar em "Marcar como tomada", a rota `POST /tomei/<id>` recalcula no servidor qual é a dose pendente e a grava como confirmada. O servidor faz esse cálculo para não depender de um horário enviado pelo navegador.
+5. Ao clicar em "Marcar como tomada", a rota `POST /tomei/<id>` confere se o tratamento é do usuário logado, recalcula no servidor qual é a dose pendente e a grava como confirmada. O servidor faz esse cálculo para não depender de um horário enviado pelo navegador.
 
 Como a página se recarrega a cada minuto, a notificação **se repete a cada minuto** enquanto a dose estiver pendente.
 
@@ -106,7 +108,7 @@ Como a página se recarrega a cada minuto, a notificação **se repete a cada mi
 
 ```
 controle-de-medicacao/
-├── app.py              # Aplicação Flask: rotas
+├── app.py              # Aplicação Flask: rotas e decorator login_required
 ├── database.py         # Acesso ao banco SQLite (conexão, tabelas e consultas)
 ├── funcoes.py          # Regras de negócio: cálculo de doses, estados e formatação
 ├── static/
@@ -114,6 +116,7 @@ controle-de-medicacao/
 │   └── alertas.js      # Permissão e notificações do navegador
 ├── templates/
 │   ├── base.html       # Layout comum (menu dinâmico, mensagens flash, CSS e blocos)
+│   ├── home.html       # Página inicial pública
 │   ├── index.html      # Lista de medicamentos, estados e botões
 │   ├── add.html        # Formulário de cadastro de medicamento
 │   ├── editar.html     # Formulário de edição
@@ -196,18 +199,19 @@ Para parar o servidor, use `Ctrl + C` no terminal.
 
 ### Primeiro uso
 
-1. Cadastre um usuário em `http://127.0.0.1:5000/cadastro` e entre em `/login`.
-2. Enquanto a Etapa 4 não for concluída, o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. O primeiro usuário criado num banco novo recebe esse `id`.
+1. Na página inicial, clique em **Criar conta** e cadastre um usuário.
+2. Entre em **Entrar** com o e-mail e a senha cadastrados.
+3. Use **Adicionar Medicamento** e acompanhe os tratamentos em **Medicamentos**.
 
 ### Ativar os alertas
 
-1. Na página inicial, clique em **Ativar alertas** e escolha **Permitir** quando o navegador perguntar.
+1. Na página de medicamentos, clique em **Ativar alertas** e escolha **Permitir** quando o navegador perguntar.
 2. Mantenha a página aberta: os alertas só funcionam enquanto ela está aberta no navegador.
 3. No Windows, confira se o modo **Não perturbar** (ou Assistente de foco) está desligado e se as notificações do navegador estão ativadas em **Configurações → Sistema → Notificações**, senão o sistema esconde os avisos.
 
 ## 🗄 Banco de dados
 
-SQLite, arquivo `tratamento.db`, com três tabelas. A função `conectar()`, em `database.py`, ativa as chaves estrangeiras (`PRAGMA foreign_keys = ON`) em toda conexão, e todas as consultas do app a utilizam.
+SQLite, arquivo `tratamento.db`, com três tabelas. A função `conectar()`, em `database.py`, ativa as chaves estrangeiras (`PRAGMA foreign_keys = ON`) em toda conexão, e todas as consultas do app a utilizam. As consultas que leem, alteram ou apagam tratamentos filtram sempre pelo `usuario_id` do dono.
 
 **`usuarios`**: as pessoas que usam o app.
 
@@ -246,18 +250,19 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/` | Lista os medicamentos com tempos, estado e ações |
+| GET | `/` | Página inicial pública (mostra login e cadastro para quem não está logado e um botão para a lista para quem está) |
+| GET | `/medicamentos` | Lista os medicamentos do usuário com tempos, estado e ações (requer login) |
 | GET | `/cadastro` | Exibe o formulário de cadastro de usuário |
-| POST | `/cadastro` | Valida os dados, grava o usuário com a senha em hash e redireciona (em caso de erro, reexibe o formulário com a mensagem) |
+| POST | `/cadastro` | Valida os dados, grava o usuário com a senha em hash e redireciona para `/login` (em caso de erro, reexibe o formulário com a mensagem) |
 | GET | `/login` | Exibe o formulário de login |
-| POST | `/login` | Confere e-mail e senha, guarda o usuário na sessão e redireciona para `/` (em caso de erro, reexibe o formulário com a mensagem) |
+| POST | `/login` | Confere e-mail e senha, guarda o usuário na sessão e redireciona para `/medicamentos` (em caso de erro, reexibe o formulário com a mensagem) |
 | POST | `/logout` | Encerra a sessão e redireciona para `/login` |
-| GET | `/add` | Exibe o formulário de cadastro de medicamento |
-| POST | `/add` | Recebe o formulário, grava no banco e redireciona para `/` |
-| GET | `/editar/<id>` | Exibe o formulário de edição preenchido (404 se o `id` não existir) |
-| POST | `/editar/<id>` | Atualiza o medicamento e redireciona para `/` |
-| POST | `/excluir/<id>` | Exclui o medicamento e redireciona para `/` |
-| POST | `/tomei/<id>` | Confirma a dose pendente do medicamento (404 se o `id` não existir) |
+| GET | `/add` | Exibe o formulário de cadastro de medicamento (requer login) |
+| POST | `/add` | Recebe o formulário, grava o tratamento para o usuário logado e redireciona para `/medicamentos` (requer login) |
+| GET | `/editar/<id>` | Exibe o formulário de edição preenchido (404 se o `id` não existir ou não for do usuário; requer login) |
+| POST | `/editar/<id>` | Atualiza o medicamento e redireciona para `/medicamentos` (404 se não for do usuário; requer login) |
+| POST | `/excluir/<id>` | Exclui o medicamento e redireciona para `/medicamentos` (404 se não for do usuário; requer login) |
+| POST | `/tomei/<id>` | Confirma a dose pendente do medicamento (404 se não for do usuário; requer login) |
 
 ## ⚠️ Limitações conhecidas
 
@@ -265,11 +270,11 @@ As tabelas são criadas automaticamente quando o `database.py` é importado.
 - **Os alertas dependem da página aberta** no navegador. Com a página fechada, não há notificação.
 - A notificação **se repete a cada minuto** enquanto a dose estiver pendente, porque a página se recarrega nesse intervalo.
 - O som é o padrão do sistema operacional, e não um som do app.
-- Os cálculos buscam o medicamento pelo **nome**. Dois medicamentos com o mesmo nome podem se confundir. A solução planejada é trocar a busca pelo `id` e filtrar por usuário.
 - A primeira dose é considerada **um intervalo após o cadastro**, e não um horário escolhido pelo usuário.
 - A exclusão é imediata, sem tela de confirmação.
-- **As rotas ainda não exigem login.** O menu esconde os links de quem não entrou, mas quem digitar um endereço como `/add` ainda acessa a página, todos os tratamentos aparecem para qualquer pessoa, e o cadastro de medicamentos usa provisoriamente o usuário de `id` 1. A proteção das rotas e a separação dos dados por usuário são a Etapa 4.
 - Ainda não há proteção contra CSRF nos formulários (Etapa 5).
+- Não há recuperação de senha nem confirmação do e-mail cadastrado.
+- Não há testes automatizados (Etapa 6).
 
 ## 🗺 Próximos passos
 
@@ -278,7 +283,7 @@ Evolução para multiusuário, em etapas:
 - [x] **Etapa 1: Banco de dados.** Tabela `usuarios`, chaves estrangeiras e exclusão em cascata das doses
 - [x] **Etapa 2: Cadastro de usuário.** Formulário com validações e senha guardada como hash
 - [x] **Etapa 3: Login e logout.** Sessão do Flask, menu dinâmico e chave secreta em variável de ambiente
-- [ ] **Etapa 4: Rotas protegidas e isolamento.** Cada usuário acessa apenas os próprios tratamentos
+- [x] **Etapa 4: Rotas protegidas e isolamento.** Decorator `login_required`, consultas filtradas pelo dono e página inicial pública
 - [ ] **Etapa 5: Segurança básica.** Proteção CSRF e demais ajustes de configuração
 - [ ] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login e isolamento entre usuários)
 - [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
@@ -297,10 +302,12 @@ Já concluído:
 - [x] Login, logout e sessão
 - [x] Chave secreta fora do código, com `.env`
 - [x] Estilo visual do menu, dos formulários e das mensagens
+- [x] Rotas protegidas e dados separados por usuário
+- [x] Cálculos de dose feitos pelo `id` do tratamento, e não pelo nome
+- [x] Página inicial pública em `/` e lista em `/medicamentos`
 
 Melhorias futuras:
 
-- [ ] Página inicial pública em `/` e a lista de medicamentos em `/medicamentos`
 - [ ] Verificar também as doses anteriores não confirmadas
 - [ ] Controlar a repetição do alerta (uma vez por dose ou em intervalos maiores)
 - [ ] Histórico de doses tomadas

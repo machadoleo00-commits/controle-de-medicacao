@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block main %}
+
+<h1>💊 Controle de Medicação</h1>
+
+<p>
+    Cadastre seus medicamentos e acompanhe cada dose do tratamento sem
+    precisar fazer contas ou anotar horários.
+</p>
+
+<h2>O que você pode fazer</h2>
+<ul>
+    <li>Cadastrar o medicamento, quantas doses toma por dia e por quantos dias.</li>
+    <li>Ver quanto tempo falta para a próxima dose e para o fim do tratamento.</li>
+    <li>Receber um aviso no navegador na hora de tomar cada dose.</li>
+    <li>Confirmar a dose tomada com um clique e saber quando ela está atrasada.</li>
+</ul>
+{% if not session.get('usuario_id') %}
+<p>
+    <a href="{{ url_for('login') }}" class="botao">Entrar</a>
+    <a href="{{ url_for('cadastro') }}" class="botao">Criar conta</a>
+</p>
+{% else %}
+<p>
+    <a href="{{ url_for('medicamentos') }}" class="botao">Ver meus medicamentos</a>
+</p>
+{% endif %}
+<p><small>
+    Projeto de estudo. Não substitui a orientação de um médico ou farmacêutico.
+</small></p>
+
+{% endblock %}
