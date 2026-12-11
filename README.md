@@ -6,7 +6,7 @@ Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em um
 
 Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, autorização, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas, o isolamento dos dados por usuário e a proteção contra CSRF já estão prontos. As próximas etapas são testes automatizados, Docker e deploy. Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas, o isolamento dos dados por usuário e a proteção contra CSRF e uma suíte de testes automatizados já estão prontos. As próximas etapas são Docker e deploy. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -67,6 +67,7 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 - **Chave secreta fora do código**: o `SECRET_KEY` é lido de um arquivo `.env` (não versionado), com um `.env.example` de modelo no repositório.
 - **Proteção contra CSRF**: todo `POST` exige um token secreto, enviado por um campo escondido em cada formulário (login, cadastro, adicionar, editar, excluir, marcar como tomada e sair). Pedidos sem token válido são recusados, e a pessoa volta à página inicial com um aviso.
 - **Cookie de sessão mais restrito**: marcado como `HttpOnly` (o JavaScript da página não consegue lê-lo) e `SameSite=Lax` (o navegador não o envia em formulários vindos de outros sites).
+- **Testes automatizados** com pytest: cobrem o cálculo e os estados das doses, o cadastro, o login e o logout, as rotas protegidas, a recusa de `POST` sem token CSRF e o isolamento entre usuários (um usuário recebe 404 ao tentar ver, editar, excluir ou confirmar dose de outro). Cada teste roda num banco temporário, sem tocar no `tratamento.db`.
 - **Interface estilizada**: menu, formulários e mensagens com CSS próprio.
 
 ## 🛠 Tecnologias
@@ -78,6 +79,7 @@ Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desen
 | Werkzeug | Geração e conferência do hash das senhas (já incluso no Flask) |
 | Flask-WTF | Proteção contra CSRF (token em todos os formulários `POST`) |
 | python-dotenv | Leitura das variáveis de ambiente a partir do arquivo `.env` |
+| pytest | Testes automatizados (somente em desenvolvimento) |
 | Jinja2 | Templates HTML com herança, laços e condicionais (já incluso no Flask) |
 | SQLite (`sqlite3`) | Banco de dados local, já incluso no Python |
 | JavaScript | Leitura do estado das doses e notificações (Notification API) |
@@ -125,10 +127,17 @@ controle-de-medicacao/
 │   ├── editar.html     # Formulário de edição
 │   ├── cadastro.html   # Formulário de cadastro de usuário
 │   └── login.html      # Formulário de login
+├── tests/
+│   ├── conftest.py         # Banco temporário e cliente de teste
+│   ├── ajudantes.py        # Funções de apoio (cadastrar, entrar)
+│   ├── test_funcoes.py     # Cálculo e estados das doses
+│   ├── test_auth.py        # Cadastro, login, rotas protegidas e CSRF
+│   └── test_isolamento.py  # Um usuário não acessa dados de outro
 ├── docs/
 │   └── tabela.png      # Captura de tela usada neste README
 ├── .env.example        # Modelo do arquivo de variáveis de ambiente
 ├── requirements.txt    # Dependências do projeto
+├── requirements-dev.txt # Dependências de desenvolvimento (inclui o pytest)
 ├── .gitignore
 └── README.md
 ```
@@ -212,6 +221,15 @@ Para parar o servidor, use `Ctrl + C` no terminal.
 2. Mantenha a página aberta: os alertas só funcionam enquanto ela está aberta no navegador.
 3. No Windows, confira se o modo **Não perturbar** (ou Assistente de foco) está desligado e se as notificações do navegador estão ativadas em **Configurações → Sistema → Notificações**, senão o sistema esconde os avisos.
 
+### Rodar os testes
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -v
+```
+
+Rode sempre na raiz do projeto. Os testes usam um banco temporário e uma chave secreta de teste, então não dependem do `.env` nem alteram o `tratamento.db`.
+
 ## 🗄 Banco de dados
 
 SQLite, arquivo `tratamento.db`, com três tabelas. A função `conectar()`, em `database.py`, ativa as chaves estrangeiras (`PRAGMA foreign_keys = ON`) em toda conexão, e todas as consultas do app a utilizam. As consultas que leem, alteram ou apagam tratamentos filtram sempre pelo `usuario_id` do dono.
@@ -279,7 +297,7 @@ Todas as rotas `POST` exigem o token CSRF enviado pelos formulários.
 - A exclusão é imediata, sem tela de confirmação.
 - O cookie de sessão ainda não é marcado como `Secure`, porque o app roda em HTTP local. Isso entra no deploy com HTTPS (Etapa 8).
 - Não há recuperação de senha nem confirmação do e-mail cadastrado.
-- Não há testes automatizados (Etapa 6).
+- Os testes cobrem a lógica das doses, a autenticação e o isolamento entre usuários, mas não o JavaScript dos alertas no navegador.
 
 ## 🗺 Próximos passos
 
@@ -290,7 +308,7 @@ Evolução para multiusuário, em etapas:
 - [x] **Etapa 3: Login e logout.** Sessão do Flask, menu dinâmico e chave secreta em variável de ambiente
 - [x] **Etapa 4: Rotas protegidas e isolamento.** Decorator `login_required`, consultas filtradas pelo dono e página inicial pública
 - [x] **Etapa 5: Segurança básica.** Proteção CSRF em todos os formulários e cookie de sessão mais restrito
-- [ ] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login e isolamento entre usuários)
+- [x] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login, rotas protegidas, CSRF e isolamento entre usuários)
 - [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
 - [ ] **Etapa 8: Deploy**
 
@@ -311,6 +329,7 @@ Já concluído:
 - [x] Cálculos de dose feitos pelo `id` do tratamento, e não pelo nome
 - [x] Página inicial pública em `/` e lista em `/medicamentos`
 - [x] Proteção contra CSRF nos formulários
+- [x] Suíte de testes automatizados com pytest
 
 Melhorias futuras:
 

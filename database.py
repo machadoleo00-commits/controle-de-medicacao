@@ -1,45 +1,47 @@
 import sqlite3
 import datetime
+NOME_BANCO = "tratamento.db"
 
 def conectar():
-    conexao = sqlite3.connect("tratamento.db")
+    conexao = sqlite3.connect(NOME_BANCO)
     conexao.execute("PRAGMA foreign_keys = ON")
     return conexao
 
-conexao = conectar()
-cursor = conexao.cursor()
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS usuarios (
-        id INTEGER PRIMARY KEY,
-        nome TEXT NOT NULL,
-        email TEXT UNIQUE NOT NULL,
-        senha_hash TEXT NOT NULL
-    )
-""")
+def criar_tabelas():
+    conexao = conectar()
+    cursor = conexao.cursor()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            senha_hash TEXT NOT NULL
+        )
+    """)
 
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS tratamento (
-        id INTEGER PRIMARY KEY,
-        medicamento TEXT,
-        posologia INTEGER,
-        tempo INTEGER,
-        inicio TEXT,
-        usuario_id INTEGER NOT NULL,
-        FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
-    )
-""")
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS tratamento (
+            id INTEGER PRIMARY KEY,
+            medicamento TEXT,
+            posologia INTEGER,
+            tempo INTEGER,
+            inicio TEXT,
+            usuario_id INTEGER NOT NULL,
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+        )
+    """)
 
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS doses_tomadas (
-        id INTEGER PRIMARY KEY,
-        tratamento_id INTEGER,
-        horario_previsto TEXT,
-        confirmado_em TEXT,
-        FOREIGN KEY (tratamento_id) REFERENCES tratamento(id) ON DELETE CASCADE
-    )
-""")
-conexao.commit()
-conexao.close()
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS doses_tomadas (
+            id INTEGER PRIMARY KEY,
+            tratamento_id INTEGER,
+            horario_previsto TEXT,
+            confirmado_em TEXT,
+            FOREIGN KEY (tratamento_id) REFERENCES tratamento(id) ON DELETE CASCADE
+        )
+    """)
+    conexao.commit()
+    conexao.close()
 
 
 def adicionar_usuario(nome, email, senha_hash):

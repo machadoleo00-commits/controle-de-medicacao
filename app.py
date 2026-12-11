@@ -9,6 +9,7 @@ from flask_wtf.csrf import CSRFProtect, CSRFError
 
 load_dotenv()
 app = Flask(__name__)
+database.criar_tabelas()
 app.secret_key = os.environ["SECRET_KEY"]
 csrf = CSRFProtect(app)
 app.config['SESSION_COOKIE_HTTPONLY'] = True

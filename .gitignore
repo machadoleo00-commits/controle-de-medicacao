@@ -3,3 +3,4 @@ tratamento.db
 .venv/
 venv/
 .env
+.pytest_cache/
