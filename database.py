@@ -1,6 +1,7 @@
 import sqlite3
 import datetime
-NOME_BANCO = "tratamento.db"
+import os
+NOME_BANCO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tratamento.db")
 
 def conectar():
     conexao = sqlite3.connect(NOME_BANCO)
