@@ -2,11 +2,13 @@
 
 ![Tela inicial do app](docs/tabela.png)
 
+🚀 **No ar:** https://machadoleo.pythonanywhere.com/ — crie uma conta de teste e experimente.
+
 Aplicação web para cadastrar medicamentos de um tratamento e acompanhar, em uma tabela, **quanto tempo falta para a próxima dose** e **quanto tempo falta para o fim do tratamento**. O app também avisa na hora de tomar cada dose, com **notificação do navegador**, e permite **confirmar** a dose tomada com um botão.
 
 Projeto feito em Python com Flask e SQLite, como parte dos meus estudos de desenvolvimento de software. Tem foco em aprender conceitos de back-end e de integração com o front-end: rotas, formulários, persistência em banco de dados, templates, autenticação, autorização, cálculo com datas e JavaScript.
 
-> **Em evolução:** o app foi transformado em um sistema **multiusuário**. O banco de dados, o cadastro, o login, a proteção das rotas, o isolamento dos dados por usuário e a proteção contra CSRF e uma suíte de testes automatizados já estão prontos. As próximas etapas são Docker e deploy. Veja o [roteiro](#-próximos-passos).
+> **Em evolução:** o app foi transformado em um sistema **multiusuário** e já está **publicado** (deploy no PythonAnywhere). O banco de dados, o cadastro, o login, a proteção das rotas, o isolamento dos dados por usuário, a proteção contra CSRF e uma suíte de testes automatizados já estão prontos. A próxima etapa é Docker. Veja o [roteiro](#-próximos-passos).
 
 ---
 
@@ -310,7 +312,7 @@ Evolução para multiusuário, em etapas:
 - [x] **Etapa 5: Segurança básica.** Proteção CSRF em todos os formulários e cookie de sessão mais restrito
 - [x] **Etapa 6: Testes automatizados** com pytest (estados da dose, cadastro, login, rotas protegidas, CSRF e isolamento entre usuários)
 - [ ] **Etapa 7: Docker** (`Dockerfile` e `docker-compose.yml`)
-- [ ] **Etapa 8: Deploy**
+- [x] **Etapa 8: Deploy** ✅ concluída em 15/12/2026 (PythonAnywhere): https://machadoleo.pythonanywhere.com/
 
 Já concluído:
 
@@ -330,6 +332,7 @@ Já concluído:
 - [x] Página inicial pública em `/` e lista em `/medicamentos`
 - [x] Proteção contra CSRF nos formulários
 - [x] Suíte de testes automatizados com pytest
+- [x] Deploy publicado no PythonAnywhere
 
 Melhorias futuras:
 
